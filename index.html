@@ -1,0 +1,1071 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="apple-mobile-web-app-title" content="READER-800">
+<title>READER-800</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;600&family=Source+Serif+4:ital,wght@0,400;0,600;1,400&family=Space+Grotesk:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+:root {
+  --bg: #FFFFFF;
+  --ink: #1B2227;
+  --ink-soft: #6A736F;
+  --line: #E2E6E0;
+  --line-strong: #CCD2CA;
+  --signal: #1F6F5C;
+  --signal-soft: #E7F1ED;
+  --peak: #C24A30;
+  --peak-soft: #FDEAE6;
+  --gold: #A8791F;
+  --correct: #1F6F5C;
+  --correct-soft: #E7F1ED;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: 0.01ms !important;
+    transition-duration: 0.01ms !important;
+  }
+}
+
+*, *::before, *::after { margin: 0; padding: 0; box-sizing: border-box; }
+
+html { height: 100%; }
+
+body {
+  font-family: 'Space Grotesk', system-ui, -apple-system, sans-serif;
+  background: var(--bg);
+  color: var(--ink);
+  padding-top: env(safe-area-inset-top);
+  padding-bottom: env(safe-area-inset-bottom);
+  padding-left: env(safe-area-inset-left);
+  padding-right: env(safe-area-inset-right);
+  -webkit-text-size-adjust: 100%;
+  min-height: 100%;
+}
+
+#app {
+  max-width: 640px;
+  margin: 0 auto;
+  padding: 16px;
+  min-height: 100vh;
+}
+
+@media (min-width: 560px) {
+  #app { padding: 24px; }
+}
+
+button:focus-visible, a:focus-visible, [tabindex]:focus-visible {
+  outline: 2px solid var(--signal);
+  outline-offset: 2px;
+}
+
+.btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 44px;
+  padding: 10px 20px;
+  border: 1px solid var(--line);
+  border-radius: 6px;
+  background: var(--bg);
+  color: var(--ink);
+  font-family: 'Space Grotesk', system-ui, sans-serif;
+  font-size: 15px;
+  font-weight: 500;
+  cursor: pointer;
+  transition: background 0.15s, border-color 0.15s;
+  text-decoration: none;
+  line-height: 1.3;
+}
+.btn:hover { border-color: var(--line-strong); background: #FAFAFA; }
+.btn:disabled { opacity: 0.45; cursor: default; }
+.btn-primary { background: var(--signal); color: var(--bg); border-color: var(--signal); }
+.btn-primary:hover { background: #1a5e4e; border-color: #1a5e4e; }
+.btn-primary:disabled { background: var(--signal); border-color: var(--signal); }
+.btn-danger { color: var(--peak); border-color: var(--peak); }
+.btn-danger:hover { background: var(--peak-soft); }
+.btn-block { display: flex; width: 100%; }
+.btn-group { display: flex; flex-direction: column; gap: 10px; padding: 20px 0; }
+
+.signal-chain {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0;
+  padding: 20px 0;
+  flex-wrap: nowrap;
+  overflow-x: auto;
+}
+.chain-node {
+  font-family: 'IBM Plex Mono', 'SF Mono', 'Menlo', monospace;
+  font-weight: 600;
+  font-size: 11px;
+  text-transform: uppercase;
+  letter-spacing: 0.5px;
+  padding: 6px 12px;
+  border: 1px solid var(--line);
+  border-radius: 4px;
+  background: var(--bg);
+  color: var(--ink);
+  white-space: nowrap;
+  flex-shrink: 0;
+}
+.chain-node.active { border-color: var(--signal); background: var(--signal-soft); }
+.chain-node.completed { color: var(--signal); }
+.chain-arrow {
+  font-family: 'IBM Plex Mono', monospace;
+  font-size: 10px;
+  color: var(--line-strong);
+  padding: 0 4px;
+  user-select: none;
+  flex-shrink: 0;
+  white-space: nowrap;
+}
+
+.stats-strip {
+  display: flex;
+  justify-content: center;
+  gap: 20px;
+  padding: 16px 0;
+  flex-wrap: wrap;
+}
+.stat-item { text-align: center; }
+.stat-value {
+  font-family: 'IBM Plex Mono', monospace;
+  font-weight: 600;
+  font-size: 20px;
+  color: var(--ink);
+}
+.stat-label { font-size: 12px; color: var(--ink-soft); margin-top: 2px; }
+
+.pill-row { display: flex; gap: 8px; justify-content: center; padding: 12px 0; flex-wrap: wrap; }
+.pill {
+  font-size: 13px;
+  padding: 6px 14px;
+  border: 1px solid var(--line);
+  border-radius: 20px;
+  background: var(--bg);
+  color: var(--ink-soft);
+  cursor: pointer;
+  min-height: 34px;
+  font-family: 'Space Grotesk', system-ui, sans-serif;
+  font-weight: 500;
+  transition: background 0.15s, border-color 0.15s, color 0.15s;
+}
+.pill:hover { border-color: var(--line-strong); }
+.pill.active { border-color: var(--signal); background: var(--signal-soft); color: var(--signal); }
+
+.app-title {
+  font-family: 'IBM Plex Mono', 'SF Mono', 'Menlo', monospace;
+  font-weight: 600;
+  font-size: 32px;
+  text-align: center;
+  letter-spacing: 2px;
+  margin-top: 40px;
+}
+.app-subtitle { text-align: center; color: var(--ink-soft); font-size: 14px; margin-top: 8px; }
+.footer { text-align: center; color: var(--ink-soft); font-size: 12px; padding: 24px 0; }
+
+.passage-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 12px 0;
+  border-bottom: 1px solid var(--line);
+  margin-bottom: 20px;
+  gap: 12px;
+}
+.passage-title { font-weight: 600; font-size: 18px; flex: 1; min-width: 0; }
+.passage-meta { display: flex; align-items: center; gap: 8px; flex-shrink: 0; }
+.level-badge {
+  font-size: 11px;
+  font-weight: 600;
+  padding: 3px 8px;
+  border-radius: 4px;
+  text-transform: uppercase;
+  font-family: 'IBM Plex Mono', monospace;
+  white-space: nowrap;
+}
+.level-easy { color: #1F6F5C; background: #E7F1ED; }
+.level-std { color: #2B5EA7; background: #E8EEF6; }
+.level-hard { color: #B5541A; background: #FDF0E8; }
+.format-tag { font-size: 11px; color: var(--ink-soft); font-family: 'IBM Plex Mono', monospace; }
+
+.passage-body {
+  font-family: 'Source Serif 4', Georgia, 'Times New Roman', serif;
+  font-size: 17px;
+  line-height: 1.7;
+}
+.passage-body p { margin-bottom: 16px; }
+.w {
+  cursor: pointer;
+  border-radius: 2px;
+  transition: background 0.1s;
+}
+.w:hover { background: var(--signal-soft); }
+
+.popup-backdrop {
+  position: fixed;
+  inset: 0;
+  background: rgba(0,0,0,0.3);
+  z-index: 100;
+  transition: opacity 0.15s;
+}
+
+#word-popup {
+  position: fixed;
+  z-index: 101;
+  background: var(--bg);
+  border: 1px solid var(--line);
+  padding: 20px;
+  max-width: 360px;
+  width: calc(100% - 32px);
+  outline: none;
+}
+
+@media (min-width: 560px) {
+  #word-popup { border-radius: 12px; box-shadow: 0 4px 24px rgba(0,0,0,0.12); }
+}
+@media (max-width: 559px) {
+  #word-popup {
+    bottom: 0; left: 0; right: 0;
+    max-width: 100%; width: 100%;
+    border-radius: 12px 12px 0 0;
+    max-height: 50vh;
+    overflow-y: auto;
+    padding-bottom: calc(20px + env(safe-area-inset-bottom));
+    transition: transform 0.2s ease-out;
+  }
+}
+
+.popup-word { font-weight: 600; font-size: 18px; margin-bottom: 8px; }
+.popup-meaning { color: var(--ink); font-size: 15px; margin-bottom: 12px; line-height: 1.5; }
+.popup-example {
+  font-family: 'Source Serif 4', Georgia, serif;
+  font-size: 14px;
+  color: var(--ink-soft);
+  font-style: italic;
+  margin-bottom: 16px;
+  line-height: 1.5;
+}
+
+#toast {
+  position: fixed;
+  bottom: 80px;
+  left: 50%;
+  transform: translateX(-50%);
+  background: var(--ink);
+  color: var(--bg);
+  padding: 10px 20px;
+  border-radius: 6px;
+  font-size: 13px;
+  z-index: 200;
+  white-space: nowrap;
+  pointer-events: none;
+}
+
+.listen-controls {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 16px 0;
+  flex-wrap: wrap;
+}
+.speed-select {
+  font-family: 'IBM Plex Mono', monospace;
+  font-size: 13px;
+  padding: 6px 10px;
+  border: 1px solid var(--line);
+  border-radius: 6px;
+  background: var(--bg);
+  color: var(--ink);
+  min-height: 44px;
+}
+.level-meter {
+  display: block;
+  border: 1px solid var(--line);
+  border-radius: 4px;
+  margin: 8px 0 16px;
+}
+
+.quiz-progress {
+  font-family: 'IBM Plex Mono', monospace;
+  font-size: 13px;
+  color: var(--ink-soft);
+  margin-bottom: 12px;
+}
+.quiz-question { font-size: 16px; font-weight: 500; margin-bottom: 16px; line-height: 1.5; }
+.quiz-choices { display: flex; flex-direction: column; gap: 10px; }
+.quiz-choice {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  text-align: left;
+  padding: 12px 16px;
+  border: 1px solid var(--line);
+  border-radius: 6px;
+  background: var(--bg);
+  color: var(--ink);
+  font-size: 15px;
+  cursor: pointer;
+  min-height: 44px;
+  font-family: 'Space Grotesk', system-ui, sans-serif;
+  line-height: 1.4;
+  width: 100%;
+}
+.quiz-choice:hover:not(:disabled) { border-color: var(--line-strong); background: #FAFAFA; }
+.quiz-choice.correct { border-color: var(--correct); background: var(--correct-soft); color: var(--correct); }
+.quiz-choice.wrong { border-color: var(--peak); background: var(--peak-soft); color: var(--peak); }
+.quiz-choice:disabled { cursor: default; }
+
+.quiz-why {
+  margin-top: 16px;
+  padding: 12px 16px;
+  border-radius: 6px;
+  font-size: 14px;
+  line-height: 1.5;
+}
+.quiz-why.is-correct { background: var(--correct-soft); color: var(--ink); }
+.quiz-why.is-wrong { background: var(--peak-soft); color: var(--ink); }
+
+.log-score {
+  text-align: center;
+  font-size: 48px;
+  font-family: 'IBM Plex Mono', monospace;
+  font-weight: 600;
+  padding: 20px 0 4px;
+}
+.log-label { text-align: center; font-size: 14px; color: var(--ink-soft); margin-bottom: 24px; }
+.log-streak { text-align: center; font-size: 20px; padding: 12px 0; color: var(--gold); }
+
+.vocab-list { list-style: none; }
+.vocab-item {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  padding: 12px 0;
+  border-bottom: 1px solid var(--line);
+  gap: 12px;
+}
+.vocab-info { flex: 1; min-width: 0; }
+.vocab-word { font-weight: 600; font-size: 16px; }
+.vocab-meaning { font-size: 14px; color: var(--ink-soft); margin-top: 2px; }
+.vocab-source { font-size: 12px; color: var(--ink-soft); font-style: italic; margin-top: 2px; }
+.vocab-delete {
+  background: none; border: none;
+  color: var(--ink-soft); cursor: pointer;
+  font-size: 18px; padding: 4px;
+  min-height: 44px; min-width: 44px;
+  display: flex; align-items: center; justify-content: center;
+  border-radius: 6px;
+}
+.vocab-delete:hover { color: var(--peak); background: var(--peak-soft); }
+
+.setting-group { padding: 16px 0; border-bottom: 1px solid var(--line); }
+.setting-label { font-weight: 500; font-size: 14px; color: var(--ink-soft); margin-bottom: 10px; }
+.setting-options { display: flex; gap: 8px; flex-wrap: wrap; }
+
+.screen-header { padding: 12px 0; margin-bottom: 16px; }
+.screen-header h2 { font-size: 20px; font-weight: 600; }
+
+.nav-bottom { padding: 24px 0; display: flex; gap: 10px; justify-content: center; flex-wrap: wrap; }
+
+.empty-state { text-align: center; color: var(--ink-soft); padding: 40px 0; font-size: 14px; }
+.error-message {
+  text-align: center;
+  padding: 60px 20px;
+  color: var(--ink-soft);
+  font-size: 15px;
+  line-height: 1.8;
+}
+
+.divider { border: none; border-top: 1px solid var(--line); margin: 16px 0; }
+
+[hidden] { display: none !important; }
+</style>
+</head>
+<body>
+<div id="app"></div>
+<div id="popup-backdrop" hidden></div>
+<div id="word-popup" role="dialog" aria-modal="true" tabindex="-1" hidden></div>
+<div id="toast" hidden></div>
+
+<script src="passages.js"></script>
+<script>
+(function() {
+  'use strict';
+
+  const DATA = window.READER800_DATA;
+  const appEl = document.getElementById('app');
+
+  if (!DATA || !DATA.passages || DATA.passages.length === 0) {
+    appEl.innerHTML = '<div class="error-message">passages.js が見つかりません。<br>index.html と passages.js を同じフォルダに置いてください。</div>';
+    return;
+  }
+
+  const popupBackdrop = document.getElementById('popup-backdrop');
+  const wordPopup = document.getElementById('word-popup');
+  const toastEl = document.getElementById('toast');
+
+  function load(key, fallback) {
+    try { const v = localStorage.getItem(key); return v !== null ? JSON.parse(v) : fallback; }
+    catch { return fallback; }
+  }
+  function save(key, val) { try { localStorage.setItem(key, JSON.stringify(val)); } catch {} }
+  function loadStr(key) { try { return localStorage.getItem(key); } catch { return null; } }
+  function saveStr(key, val) { try { localStorage.setItem(key, val); } catch {} }
+
+  let settings = load('r800:settings', { order: 'read-first', rate: 0.9, level: 'all' });
+  let stats = load('r800:stats', { streak: 0, longest: 0, lastDate: null, sessions: 0, totalCorrect: 0, totalAnswered: 0 });
+  let vocab = load('r800:vocab', []);
+  let lastId = loadStr('r800:lastId');
+
+  let currentPassage = null;
+  let quizIndex = 0;
+  let sessionScore = 0;
+  let selectedVoice = null;
+
+  const hasSpeech = typeof speechSynthesis !== 'undefined';
+
+  function pickVoice() {
+    if (!hasSpeech) return null;
+    const voices = speechSynthesis.getVoices();
+    return voices.find(function(v) { return v.lang === 'en-US'; })
+        || voices.find(function(v) { return v.lang === 'en-GB'; })
+        || voices.find(function(v) { return v.lang.startsWith('en'); })
+        || voices[0] || null;
+  }
+
+  if (hasSpeech) {
+    selectedVoice = pickVoice();
+    speechSynthesis.addEventListener('voiceschanged', function() { selectedVoice = pickVoice(); });
+  }
+
+  function pickPassage() {
+    let pool = DATA.passages;
+    if (settings.level !== 'all') {
+      pool = pool.filter(function(p) { return p.level === settings.level; });
+    }
+    if (pool.length === 0) return null;
+    if (pool.length > 1) {
+      pool = pool.filter(function(p) { return p.id !== lastId; });
+    }
+    const p = pool[Math.floor(Math.random() * pool.length)];
+    lastId = p.id;
+    saveStr('r800:lastId', lastId);
+    return p;
+  }
+
+  function getSteps() {
+    return settings.order === 'listen-first'
+      ? ['listen', 'read', 'quiz', 'log']
+      : ['read', 'listen', 'quiz', 'log'];
+  }
+
+  function stepLabel(s) {
+    return { read: 'READ', listen: 'LISTEN', quiz: 'QUIZ', log: 'LOG' }[s];
+  }
+
+  function signalChainHTML(activeStep) {
+    const steps = getSteps();
+    const ai = activeStep ? steps.indexOf(activeStep) : -1;
+    let h = '<div class="signal-chain">';
+    steps.forEach(function(step, i) {
+      if (i > 0) h += '<span class="chain-arrow">──▸</span>';
+      let cls = 'chain-node';
+      let lbl = stepLabel(step);
+      if (i === ai) cls += ' active';
+      else if (ai >= 0 && i < ai) { cls += ' completed'; lbl += ' ✓'; }
+      h += '<span class="' + cls + '">' + lbl + '</span>';
+    });
+    h += '</div>';
+    return h;
+  }
+
+  function navigate(screen) {
+    if (hasSpeech) speechSynthesis.cancel();
+    hidePopup();
+    window.scrollTo(0, 0);
+    switch (screen) {
+      case 'home': renderHome(); break;
+      case 'read': renderRead(); break;
+      case 'listen': renderListen(); break;
+      case 'quiz': renderQuiz(); break;
+      case 'log': renderLog(); break;
+      case 'vocab': renderVocab(); break;
+      case 'settings': renderSettings(); break;
+    }
+  }
+
+  function esc(s) {
+    const d = document.createElement('div');
+    d.textContent = s;
+    return d.innerHTML;
+  }
+
+  function wrapWords(text) {
+    return text.replace(/(\S+)/g, '<span class="w" tabindex="0">$1</span>');
+  }
+
+  function passageBodyHTML(text) {
+    return text.split('\n\n').map(function(p) {
+      return '<p>' + wrapWords(esc(p)) + '</p>';
+    }).join('');
+  }
+
+  function cleanWord(raw) {
+    return raw.toLowerCase().replace(/^[^a-z]+/g, '').replace(/[^a-z]+$/g, '');
+  }
+
+  function showWordPopup(raw, glossary, passageTitle, rect) {
+    const word = cleanWord(raw);
+    if (!word) return;
+    const entry = glossary[word];
+    if (!entry) { showToast('（この単語は登録されていません）'); return; }
+    const isAdded = vocab.some(function(v) { return v.word === word && v.source === passageTitle; });
+
+    wordPopup.innerHTML =
+      '<div class="popup-word">' + esc(word) + '</div>' +
+      '<div class="popup-meaning">' + esc(entry.meaning) + '</div>' +
+      '<div class="popup-example">' + esc(entry.example) + '</div>' +
+      '<button class="btn btn-block" id="popup-vocab-btn"' + (isAdded ? ' disabled' : '') + '>' +
+        (isAdded ? '✓ 追加済み' : '★ 単語帳に追加') +
+      '</button>';
+
+    if (!isAdded) {
+      document.getElementById('popup-vocab-btn').addEventListener('click', function() {
+        vocab.unshift({ word: word, meaning: entry.meaning, example: entry.example, source: passageTitle, addedAt: new Date().toISOString() });
+        save('r800:vocab', vocab);
+        this.textContent = '✓ 追加済み';
+        this.disabled = true;
+      });
+    }
+
+    popupBackdrop.hidden = false;
+    wordPopup.hidden = false;
+
+    if (window.innerWidth >= 560 && rect) {
+      wordPopup.style.bottom = 'auto';
+      wordPopup.style.left = '';
+      wordPopup.style.right = '';
+      const ph = wordPopup.offsetHeight;
+      const pw = wordPopup.offsetWidth;
+      const below = window.innerHeight - rect.bottom;
+      wordPopup.style.top = (below > ph + 12 ? rect.bottom + 8 : Math.max(8, rect.top - ph - 8)) + 'px';
+      let left = rect.left;
+      if (left + pw > window.innerWidth - 16) left = window.innerWidth - pw - 16;
+      if (left < 16) left = 16;
+      wordPopup.style.left = left + 'px';
+    } else {
+      wordPopup.style.top = 'auto';
+      wordPopup.style.left = '0';
+      wordPopup.style.right = '0';
+      wordPopup.style.bottom = '0';
+    }
+    wordPopup.focus();
+  }
+
+  function hidePopup() {
+    popupBackdrop.hidden = true;
+    wordPopup.hidden = true;
+  }
+
+  let toastTimer;
+  function showToast(msg) {
+    toastEl.textContent = msg;
+    toastEl.hidden = false;
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(function() { toastEl.hidden = true; }, 2000);
+  }
+
+  function handleWordClick(e, glossary, title) {
+    const w = e.target.closest('.w');
+    if (!w) return;
+    showWordPopup(w.textContent, glossary, title, w.getBoundingClientRect());
+  }
+
+  popupBackdrop.addEventListener('click', hidePopup);
+  document.addEventListener('keydown', function(e) { if (e.key === 'Escape') hidePopup(); });
+
+  function getYesterday() {
+    const d = new Date();
+    d.setDate(d.getDate() - 1);
+    return d.toISOString().split('T')[0];
+  }
+
+  function completeSession(score) {
+    const today = new Date().toISOString().split('T')[0];
+    if (stats.lastDate === today) {
+      // same day
+    } else if (stats.lastDate === getYesterday()) {
+      stats.streak += 1;
+      stats.longest = Math.max(stats.longest, stats.streak);
+    } else {
+      stats.streak = 1;
+      stats.longest = Math.max(stats.longest, stats.streak);
+    }
+    stats.lastDate = today;
+    stats.sessions += 1;
+    stats.totalCorrect += score;
+    stats.totalAnswered += 4;
+    save('r800:stats', stats);
+  }
+
+  function exportCSV() {
+    const q = function(s) { return '"' + s.replace(/"/g, '""') + '"'; };
+    let csv = '﻿' + 'word,meaning,example,source\n';
+    vocab.forEach(function(v) {
+      csv += [q(v.word), q(v.meaning), q(v.example), q(v.source)].join(',') + '\n';
+    });
+    const blob = new Blob([csv], { type: 'text/csv;charset=utf-8' });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = 'reader800_vocab.csv';
+    document.body.appendChild(a);
+    a.click();
+    document.body.removeChild(a);
+    URL.revokeObjectURL(url);
+  }
+
+  /* =========== HOME =========== */
+  function renderHome() {
+    const rate = stats.totalAnswered > 0 ? Math.round(stats.totalCorrect / stats.totalAnswered * 100) : 0;
+    const filtered = settings.level === 'all'
+      ? DATA.passages.length
+      : DATA.passages.filter(function(p) { return p.level === settings.level; }).length;
+
+    appEl.innerHTML =
+      '<div class="app-title">READER-800</div>' +
+      '<div class="app-subtitle">毎日10分の英語リーディング</div>' +
+      signalChainHTML(null) +
+      '<div class="stats-strip">' +
+        '<div class="stat-item"><div class="stat-value" style="color:var(--gold)">🔥 ' + stats.streak + '</div><div class="stat-label">ストリーク</div></div>' +
+        '<div class="stat-item"><div class="stat-value">' + stats.longest + '</div><div class="stat-label">最長</div></div>' +
+        '<div class="stat-item"><div class="stat-value">' + stats.sessions + '</div><div class="stat-label">総セッション</div></div>' +
+        '<div class="stat-item"><div class="stat-value">' + rate + '%</div><div class="stat-label">正答率</div></div>' +
+      '</div>' +
+      '<div class="pill-row">' +
+        '<button class="pill' + (settings.level === 'all' ? ' active' : '') + '" data-level="all">All</button>' +
+        '<button class="pill' + (settings.level === 'easy' ? ' active' : '') + '" data-level="easy">Easy</button>' +
+        '<button class="pill' + (settings.level === 'std' ? ' active' : '') + '" data-level="std">Standard</button>' +
+        '<button class="pill' + (settings.level === 'hard' ? ' active' : '') + '" data-level="hard">Hard</button>' +
+      '</div>' +
+      '<div class="btn-group">' +
+        '<button class="btn btn-primary btn-block" id="start-btn"' + (filtered === 0 ? ' disabled' : '') + '>セッション開始</button>' +
+        '<button class="btn btn-block" id="vocab-btn">単語帳</button>' +
+        '<button class="btn btn-block" id="settings-btn">設定</button>' +
+      '</div>' +
+      '<div class="footer">収録パッセージ: ' + DATA.passages.length + '本</div>';
+
+    document.getElementById('start-btn').addEventListener('click', function() {
+      currentPassage = pickPassage();
+      if (!currentPassage) return;
+      quizIndex = 0;
+      sessionScore = 0;
+      navigate(getSteps()[0]);
+    });
+    document.getElementById('vocab-btn').addEventListener('click', function() { navigate('vocab'); });
+    document.getElementById('settings-btn').addEventListener('click', function() { navigate('settings'); });
+    appEl.querySelectorAll('.pill').forEach(function(pill) {
+      pill.addEventListener('click', function() {
+        settings.level = this.dataset.level;
+        save('r800:settings', settings);
+        renderHome();
+      });
+    });
+  }
+
+  /* =========== READ =========== */
+  function renderRead() {
+    const p = currentPassage;
+    appEl.innerHTML =
+      signalChainHTML('read') +
+      '<div class="passage-header">' +
+        '<div class="passage-title">' + esc(p.title) + '</div>' +
+        '<div class="passage-meta">' +
+          '<span class="format-tag">' + p.format + '</span>' +
+          '<span class="level-badge level-' + p.level + '">' + p.level.toUpperCase() + '</span>' +
+        '</div>' +
+      '</div>' +
+      '<div class="passage-body" id="pbody">' + passageBodyHTML(p.text) + '</div>' +
+      '<div class="nav-bottom"><button class="btn btn-primary" id="next-btn">次へ →</button></div>';
+
+    document.getElementById('pbody').addEventListener('click', function(e) { handleWordClick(e, p.glossary, p.title); });
+    document.getElementById('next-btn').addEventListener('click', function() {
+      const steps = getSteps();
+      navigate(steps[steps.indexOf('read') + 1]);
+    });
+  }
+
+  /* =========== LISTEN =========== */
+  function renderListen() {
+    const p = currentPassage;
+    let textVisible = true;
+
+    appEl.innerHTML =
+      signalChainHTML('listen') +
+      '<div class="passage-header">' +
+        '<div class="passage-title">' + esc(p.title) + '</div>' +
+        '<div class="passage-meta">' +
+          '<span class="format-tag">' + p.format + '</span>' +
+          '<span class="level-badge level-' + p.level + '">' + p.level.toUpperCase() + '</span>' +
+        '</div>' +
+      '</div>' +
+      (!hasSpeech ? '<div style="padding:12px 0;color:var(--peak);font-size:14px;">音声合成が利用できません。</div>' : '') +
+      '<div class="listen-controls">' +
+        '<button class="btn" id="play-btn"' + (!hasSpeech ? ' disabled' : '') + '>▶ 再生</button>' +
+        '<select class="speed-select" id="speed-sel">' +
+          '<option value="0.75"' + (settings.rate === 0.75 ? ' selected' : '') + '>0.75×</option>' +
+          '<option value="0.9"' + (settings.rate === 0.9 ? ' selected' : '') + '>0.9×</option>' +
+          '<option value="1"' + (settings.rate === 1 ? ' selected' : '') + '>1.0×</option>' +
+        '</select>' +
+        '<button class="btn" id="text-toggle">テキスト非表示</button>' +
+      '</div>' +
+      '<canvas id="lvl-meter" class="level-meter" width="200" height="24"></canvas>' +
+      '<div class="passage-body" id="pbody-listen">' + passageBodyHTML(p.text) + '</div>' +
+      '<div class="nav-bottom"><button class="btn btn-primary" id="next-btn"' + (hasSpeech ? ' disabled' : '') + '>次へ →</button></div>';
+
+    const playBtn = document.getElementById('play-btn');
+    const speedSel = document.getElementById('speed-sel');
+    const textToggle = document.getElementById('text-toggle');
+    const pBody = document.getElementById('pbody-listen');
+    const nextBtn = document.getElementById('next-btn');
+    const canvas = document.getElementById('lvl-meter');
+    const ctx = canvas.getContext('2d');
+    const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+    function drawMeter(pct) {
+      ctx.clearRect(0, 0, 200, 24);
+      ctx.fillStyle = '#E2E6E0';
+      ctx.fillRect(0, 0, 200, 24);
+      ctx.fillStyle = '#1F6F5C';
+      ctx.fillRect(0, 0, 200 * Math.min(pct, 1), 24);
+    }
+    drawMeter(0);
+
+    textToggle.addEventListener('click', function() {
+      textVisible = !textVisible;
+      pBody.style.display = textVisible ? '' : 'none';
+      textToggle.textContent = textVisible ? 'テキスト非表示' : 'テキスト表示';
+    });
+
+    pBody.addEventListener('click', function(e) { handleWordClick(e, p.glossary, p.title); });
+
+    speedSel.addEventListener('change', function() {
+      settings.rate = parseFloat(this.value);
+      save('r800:settings', settings);
+    });
+
+    if (hasSpeech) {
+      const paragraphs = p.text.split('\n\n');
+      const totalChars = paragraphs.reduce(function(s, t) { return s + t.length; }, 0);
+      let charsBefore = [];
+      let sum = 0;
+      paragraphs.forEach(function(para) { charsBefore.push(sum); sum += para.length; });
+
+      function startSpeaking() {
+        speechSynthesis.cancel();
+        if (reducedMotion) drawMeter(1);
+
+        paragraphs.forEach(function(para, i) {
+          const u = new SpeechSynthesisUtterance(para);
+          if (selectedVoice) u.voice = selectedVoice;
+          u.rate = settings.rate;
+
+          u.onboundary = function(ev) {
+            if (!reducedMotion) {
+              drawMeter((charsBefore[i] + ev.charIndex) / totalChars);
+            }
+          };
+
+          if (i === paragraphs.length - 1) {
+            u.onend = function() {
+              playBtn.textContent = '▶ 再生';
+              nextBtn.disabled = false;
+              drawMeter(1);
+            };
+          }
+
+          speechSynthesis.speak(u);
+        });
+
+        playBtn.textContent = '⏸ 一時停止';
+      }
+
+      playBtn.addEventListener('click', function() {
+        if (speechSynthesis.paused) {
+          speechSynthesis.resume();
+          playBtn.textContent = '⏸ 一時停止';
+        } else if (speechSynthesis.speaking) {
+          speechSynthesis.pause();
+          playBtn.textContent = '▶ 再生';
+        } else {
+          startSpeaking();
+        }
+      });
+    }
+
+    nextBtn.addEventListener('click', function() {
+      if (hasSpeech) speechSynthesis.cancel();
+      const steps = getSteps();
+      navigate(steps[steps.indexOf('listen') + 1]);
+    });
+  }
+
+  /* =========== QUIZ =========== */
+  function renderQuiz() {
+    const p = currentPassage;
+    const questions = p.questions;
+
+    if (quizIndex >= questions.length) {
+      renderQuizEnd();
+      return;
+    }
+
+    const q = questions[quizIndex];
+    const labels = ['A', 'B', 'C', 'D'];
+    const isLast = quizIndex === questions.length - 1;
+
+    appEl.innerHTML =
+      signalChainHTML('quiz') +
+      '<div class="quiz-progress">' + (quizIndex + 1) + ' / ' + questions.length + '</div>' +
+      '<div class="quiz-question">' + esc(q.q) + '</div>' +
+      '<div class="quiz-choices" id="qchoices">' +
+        q.choices.map(function(c, i) {
+          return '<button class="quiz-choice" data-idx="' + i + '"><strong>' + labels[i] + '.</strong>&nbsp;' + esc(c) + '</button>';
+        }).join('') +
+      '</div>' +
+      '<div id="qfeedback"></div>' +
+      '<div id="qnav" hidden></div>';
+
+    const choicesEl = document.getElementById('qchoices');
+    const feedbackEl = document.getElementById('qfeedback');
+    const navEl = document.getElementById('qnav');
+    let answered = false;
+
+    choicesEl.addEventListener('click', function(e) {
+      const btn = e.target.closest('.quiz-choice');
+      if (!btn || answered) return;
+      answered = true;
+
+      const sel = parseInt(btn.dataset.idx);
+      const cor = q.answer;
+      const isCorrect = sel === cor;
+
+      if (isCorrect) {
+        btn.classList.add('correct');
+        sessionScore++;
+      } else {
+        btn.classList.add('wrong');
+        choicesEl.children[cor].classList.add('correct');
+      }
+      Array.from(choicesEl.children).forEach(function(b) { b.disabled = true; });
+
+      feedbackEl.innerHTML =
+        '<div class="quiz-why ' + (isCorrect ? 'is-correct' : 'is-wrong') + '">' +
+          '<strong>' + (isCorrect ? '✓ 正解' : '✗ 不正解') + '</strong> — ' + esc(q.why) +
+        '</div>';
+
+      if (isLast) {
+        navEl.innerHTML =
+          '<div style="text-align:center;padding:16px 0;font-size:18px;font-weight:600;">' +
+            sessionScore + '/' + questions.length + ' 正解' +
+          '</div>' +
+          '<div class="nav-bottom"><button class="btn btn-primary" id="qnext">結果を見る →</button></div>';
+      } else {
+        navEl.innerHTML = '<div class="nav-bottom"><button class="btn btn-primary" id="qnext">次の問題 →</button></div>';
+      }
+      navEl.hidden = false;
+
+      document.getElementById('qnext').addEventListener('click', function() {
+        if (isLast) {
+          completeSession(sessionScore);
+          navigate('log');
+        } else {
+          quizIndex++;
+          renderQuiz();
+        }
+      });
+    });
+  }
+
+  function renderQuizEnd() {
+    appEl.innerHTML =
+      signalChainHTML('quiz') +
+      '<div style="text-align:center;padding:40px 0;">' +
+        '<div class="log-score">' + sessionScore + '/' + currentPassage.questions.length + '</div>' +
+        '<div class="log-label">正解</div>' +
+      '</div>' +
+      '<div class="nav-bottom"><button class="btn btn-primary" id="to-log">結果を見る →</button></div>';
+    document.getElementById('to-log').addEventListener('click', function() {
+      completeSession(sessionScore);
+      navigate('log');
+    });
+  }
+
+  /* =========== LOG =========== */
+  function renderLog() {
+    const rate = stats.totalAnswered > 0 ? Math.round(stats.totalCorrect / stats.totalAnswered * 100) : 0;
+
+    appEl.innerHTML =
+      signalChainHTML('log') +
+      '<div style="text-align:center;padding:40px 0 8px;">' +
+        '<div class="log-score">' + sessionScore + '/' + currentPassage.questions.length + '</div>' +
+        '<div class="log-label">今回: ' + sessionScore + '/' + currentPassage.questions.length + ' 正解</div>' +
+      '</div>' +
+      '<div class="log-streak">🔥 ストリーク: ' + stats.streak + '日</div>' +
+      '<div class="stats-strip">' +
+        '<div class="stat-item"><div class="stat-value">' + stats.sessions + '</div><div class="stat-label">総セッション数</div></div>' +
+        '<div class="stat-item"><div class="stat-value">' + stats.totalCorrect + '/' + stats.totalAnswered + '</div><div class="stat-label">累計正解</div></div>' +
+        '<div class="stat-item"><div class="stat-value">' + rate + '%</div><div class="stat-label">正答率</div></div>' +
+      '</div>' +
+      '<div class="btn-group">' +
+        '<button class="btn btn-primary btn-block" id="home-btn">ホームに戻る</button>' +
+        '<button class="btn btn-block" id="retry-btn">もう一回</button>' +
+      '</div>';
+
+    document.getElementById('home-btn').addEventListener('click', function() { navigate('home'); });
+    document.getElementById('retry-btn').addEventListener('click', function() {
+      currentPassage = pickPassage();
+      if (!currentPassage) { navigate('home'); return; }
+      quizIndex = 0;
+      sessionScore = 0;
+      navigate(getSteps()[0]);
+    });
+  }
+
+  /* =========== VOCAB =========== */
+  function renderVocab() {
+    let body = '';
+    if (vocab.length === 0) {
+      body = '<div class="empty-state">まだ単語が保存されていません。</div>';
+    } else {
+      body = '<ul class="vocab-list">' +
+        vocab.map(function(v, i) {
+          return '<li class="vocab-item">' +
+            '<div class="vocab-info">' +
+              '<div class="vocab-word">' + esc(v.word) + '</div>' +
+              '<div class="vocab-meaning">' + esc(v.meaning) + '</div>' +
+              '<div class="vocab-source">' + esc(v.source) + '</div>' +
+            '</div>' +
+            '<button class="vocab-delete" data-idx="' + i + '" aria-label="削除">✕</button>' +
+          '</li>';
+        }).join('') +
+      '</ul>';
+    }
+
+    appEl.innerHTML =
+      '<div class="screen-header"><h2>単語帳</h2></div>' +
+      body +
+      '<div class="btn-group">' +
+        (vocab.length > 0 ? '<button class="btn btn-block" id="csv-btn">CSV書き出し</button>' : '') +
+        '<button class="btn btn-block" id="home-btn">ホームに戻る</button>' +
+      '</div>';
+
+    appEl.querySelectorAll('.vocab-delete').forEach(function(btn) {
+      btn.addEventListener('click', function() {
+        vocab.splice(parseInt(this.dataset.idx), 1);
+        save('r800:vocab', vocab);
+        renderVocab();
+      });
+    });
+    const csvBtn = document.getElementById('csv-btn');
+    if (csvBtn) csvBtn.addEventListener('click', exportCSV);
+    document.getElementById('home-btn').addEventListener('click', function() { navigate('home'); });
+  }
+
+  /* =========== SETTINGS =========== */
+  function renderSettings() {
+    appEl.innerHTML =
+      '<div class="screen-header"><h2>設定</h2></div>' +
+
+      '<div class="setting-group">' +
+        '<div class="setting-label">順序</div>' +
+        '<div class="setting-options">' +
+          '<button class="pill' + (settings.order === 'read-first' ? ' active' : '') + '" data-order="read-first">読む → 聴く</button>' +
+          '<button class="pill' + (settings.order === 'listen-first' ? ' active' : '') + '" data-order="listen-first">聴く → 読む</button>' +
+        '</div>' +
+      '</div>' +
+
+      '<div class="setting-group">' +
+        '<div class="setting-label">読み上げ速度</div>' +
+        '<div class="setting-options">' +
+          '<button class="pill' + (settings.rate === 0.75 ? ' active' : '') + '" data-rate="0.75">0.75×</button>' +
+          '<button class="pill' + (settings.rate === 0.9 ? ' active' : '') + '" data-rate="0.9">0.9×</button>' +
+          '<button class="pill' + (settings.rate === 1 ? ' active' : '') + '" data-rate="1">1.0×</button>' +
+        '</div>' +
+      '</div>' +
+
+      '<div class="setting-group">' +
+        '<div class="setting-label">レベル</div>' +
+        '<div class="setting-options">' +
+          '<button class="pill' + (settings.level === 'all' ? ' active' : '') + '" data-level="all">All</button>' +
+          '<button class="pill' + (settings.level === 'easy' ? ' active' : '') + '" data-level="easy">Easy</button>' +
+          '<button class="pill' + (settings.level === 'std' ? ' active' : '') + '" data-level="std">Standard</button>' +
+          '<button class="pill' + (settings.level === 'hard' ? ' active' : '') + '" data-level="hard">Hard</button>' +
+        '</div>' +
+      '</div>' +
+
+      '<div class="setting-group" style="border-bottom:none;">' +
+        '<button class="btn btn-danger btn-block" id="reset-btn">データをリセット</button>' +
+      '</div>' +
+
+      '<div class="btn-group">' +
+        '<button class="btn btn-block" id="back-btn">戻る</button>' +
+      '</div>';
+
+    appEl.querySelectorAll('[data-order]').forEach(function(btn) {
+      btn.addEventListener('click', function() {
+        settings.order = this.dataset.order;
+        save('r800:settings', settings);
+        renderSettings();
+      });
+    });
+
+    appEl.querySelectorAll('[data-rate]').forEach(function(btn) {
+      btn.addEventListener('click', function() {
+        settings.rate = parseFloat(this.dataset.rate);
+        save('r800:settings', settings);
+        renderSettings();
+      });
+    });
+
+    appEl.querySelectorAll('[data-level]').forEach(function(btn) {
+      btn.addEventListener('click', function() {
+        settings.level = this.dataset.level;
+        save('r800:settings', settings);
+        renderSettings();
+      });
+    });
+
+    document.getElementById('reset-btn').addEventListener('click', function() {
+      if (confirm('本当にリセットしますか？ストリーク・単語帳がすべて消えます。')) {
+        try {
+          localStorage.removeItem('r800:stats');
+          localStorage.removeItem('r800:vocab');
+          localStorage.removeItem('r800:settings');
+          localStorage.removeItem('r800:lastId');
+        } catch {}
+        stats = { streak: 0, longest: 0, lastDate: null, sessions: 0, totalCorrect: 0, totalAnswered: 0 };
+        vocab = [];
+        settings = { order: 'read-first', rate: 0.9, level: 'all' };
+        lastId = null;
+        navigate('home');
+      }
+    });
+
+    document.getElementById('back-btn').addEventListener('click', function() { navigate('home'); });
+  }
+
+  navigate('home');
+})();
+</script>
+</body>
+</html>
